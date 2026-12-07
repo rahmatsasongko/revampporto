@@ -1,30 +1,41 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Retro desktop-OS palette */
+  --ink: #23262f;
+  --desk: #c9ccd4;
+  --win: #e6e8ec;
+  --bar: #f4f5f7;
+  --navy: #12306e;
+  --os-blue: #2f6fd6;
+  --os-red: #e5484d;
+  --os-yellow: #f5c542;
+  --os-green: #3fbf6a;
+
   --font-size: 16px;
-  --background: #09090f;
-  --foreground: #ffffff;
-  --card: #0f0f1c;
-  --card-foreground: #ffffff;
-  --popover: #13131f;
-  --popover-foreground: #ffffff;
-  --primary: #7c3aed;
+  --background: var(--desk);
+  --foreground: var(--ink);
+  --card: var(--win);
+  --card-foreground: var(--ink);
+  --popover: var(--bar);
+  --popover-foreground: var(--ink);
+  --primary: var(--navy);
   --primary-foreground: #ffffff;
-  --secondary: #13131f;
-  --secondary-foreground: #9ca3af;
-  --muted: #13131f;
-  --muted-foreground: #6b7280;
-  --accent: #d946ef;
+  --secondary: var(--bar);
+  --secondary-foreground: var(--ink);
+  --muted: #dfe2e7;
+  --muted-foreground: #5c6070;
+  --accent: var(--os-blue);
   --accent-foreground: #ffffff;
-  --destructive: #ef4444;
+  --destructive: var(--os-red);
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.07);
+  --border: var(--ink);
   --input: transparent;
-  --input-background: #13131f;
-  --switch-background: #1e1e30;
+  --input-background: var(--bar);
+  --switch-background: var(--desk);
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: rgba(124, 58, 237, 0.5);
+  --ring: var(--os-blue);
   --radius: 0.875rem;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -86,6 +97,15 @@
 }
 
 @theme inline {
+  --color-ink: var(--ink);
+  --color-desk: var(--desk);
+  --color-win: var(--win);
+  --color-bar: var(--bar);
+  --color-navy: var(--navy);
+  --color-os-blue: var(--os-blue);
+  --color-os-red: var(--os-red);
+  --color-os-yellow: var(--os-yellow);
+  --color-os-green: var(--os-green);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -184,5 +204,103 @@
     font-size: var(--text-base);
     font-weight: var(--font-weight-normal);
     line-height: 1.5;
+  }
+}
+
+/* Retro desktop-OS building blocks: outlined window, title bar, keycap button */
+@layer components {
+  .os-win {
+    background: var(--win);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 6px 6px 0 var(--ink);
+    overflow: hidden;
+  }
+
+  .os-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    background: var(--bar);
+    border-bottom: 3px solid var(--ink);
+  }
+
+  .os-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: var(--bar);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 0 4px 0 var(--ink);
+    transition:
+      transform 0.1s ease,
+      box-shadow 0.1s ease,
+      background-color 0.15s ease;
+  }
+  .os-key:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--ink);
+  }
+  .os-key:active,
+  .os-key[aria-pressed="true"] {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+  .os-key:focus-visible {
+    outline: 3px solid var(--os-blue);
+    outline-offset: 3px;
+  }
+  .os-key-primary {
+    background: var(--os-blue);
+    color: #fff;
+  }
+
+  /* Mascot: eyelid sits closed-at-top (invisible) until the blink keyframe */
+  .mascot-lid {
+    background: #fdcbaf;
+    border-bottom: 2.5px solid #3a2620;
+    border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
+    transform: scaleY(0);
+    transform-origin: 50% 0;
+  }
+
+  .os-desk {
+    background-color: var(--desk);
+    background-image: radial-gradient(rgba(35, 38, 47, 0.13) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+@keyframes mascot-float {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-8px) scale(1.008, 1.012); }
+}
+@keyframes mascot-wiggle {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -5deg; }
+  50% { rotate: 4deg; }
+  75% { rotate: -2deg; }
+}
+@keyframes mascot-blink {
+  0%, 93%, 100% { transform: scaleY(0); }
+  95.5% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-float {
+    animation: mascot-float 4s ease-in-out infinite;
+    transform-origin: 50% 100%;
+  }
+  .mascot-wiggle {
+    animation: mascot-wiggle 0.6s ease-in-out;
+    transform-origin: 50% 90%;
+  }
+  .mascot-lid {
+    animation: mascot-blink 4.2s linear infinite;
   }
 }

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   Menu,
   X,
@@ -8,8 +9,17 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { ImageWithFallback } from "@/app/components/figma/ImageWithFallback";
-import { ScrollFrameSequence } from "@/app/components/ScrollFrameSequence";
-import { HERO_FRAMES } from "@/app/components/frameSequences";
+import { Mascot, type Eye } from "@/app/components/Mascot";
+import confidentPose from "@/imports/mascot/confident.webp";
+import thumbsPose from "@/imports/mascot/thumbs.webp";
+import thinkingPose from "@/imports/mascot/thinking.webp";
+import coolPose from "@/imports/mascot/cool.webp";
+import presentingPose from "@/imports/mascot/presenting.webp";
+import laptopPose from "@/imports/mascot/laptop.webp";
+import celebratePose from "@/imports/mascot/celebrate.webp";
+import coffeePose from "@/imports/mascot/coffee.webp";
+import heartPose from "@/imports/mascot/heart.webp";
+import wavingPose from "@/imports/mascot/waving.webp";
 import profilePhoto from "@/imports/00001.png";
 import katalonIcon from "@/imports/skill-icons/katalon.svg";
 import adobePhotoshopIcon from "@/imports/skill-icons/adobe-photoshop.svg";
@@ -17,9 +27,24 @@ import browserStackIcon from "@/imports/skill-icons/browserstack.svg";
 import microsoftOfficeIcon from "@/imports/skill-icons/microsoft-office.svg";
 import lambdaTestIcon from "@/imports/skill-icons/lambdatest.png";
 import linkedinIcon from "@/imports/social-icons/linkedin.svg";
+import transjakartaLogo from "@/imports/company-logos/transjakarta.webp";
+import metranetLogo from "@/imports/company-logos/metranet.png";
+import rskLogo from "@/imports/company-logos/rumah-siap-kerja.svg";
+import bankMandiriLogo from "@/imports/company-logos/bank-mandiri.svg";
+import pertaminaLogo from "@/imports/company-logos/pertamina.svg";
+import wahanaLogo from "@/imports/company-logos/wahana.png";
 
 // ── Assets ───────────────────────────────────────────────────────────────────
 const PROFILE_PHOTO = profilePhoto;
+const CV_URL =
+  "https://drive.google.com/file/d/1tnoMzaVEXpxU4r04CGFFPBKOTdzLscPi/view?usp=sharing";
+const EMAIL = "rahmat.sasongko24@gmail.com";
+
+// Eye boxes measured on confident.webp (278×417), for the blink overlay.
+const CONFIDENT_EYES: Eye[] = [
+  { left: 32.7, top: 33.8, width: 14, height: 8.6 },
+  { left: 60.8, top: 30.9, width: 15.1, height: 8.9 },
+];
 
 const SKILL_ICONS: Record<string, string> = {
   "Katalon Studio": katalonIcon,
@@ -39,10 +64,10 @@ const SKILL_ICONS: Record<string, string> = {
 };
 
 // These five ship real brand colors with overlapping same-alpha layers
-// (e.g. text drawn over a solid badge), so brightness(0)+invert(1) — which
-// flattens every opaque pixel to white — would erase their detail. Grayscale
-// keeps relative luminance, so the shapes stay legible while still reading
-// as monochrome.
+// (e.g. text drawn over a solid badge), so brightness(0) — which flattens
+// every opaque pixel to black — would erase their detail. Grayscale keeps
+// relative luminance, so the shapes stay legible while still reading as
+// monochrome.
 const FULL_COLOR_SKILL_ICONS = new Set([
   "Katalon Studio",
   "BrowserStack",
@@ -51,13 +76,16 @@ const FULL_COLOR_SKILL_ICONS = new Set([
   "LambdaTest",
 ]);
 
+// Bundled locally: the old logo.clearbit.com service no longer resolves.
 const COMPANY_LOGOS: Record<string, string> = {
-  "PT Transportasi Jakarta": "https://logo.clearbit.com/transjakarta.co.id",
-  "PT Metranet": "https://logo.clearbit.com/metranet.co.id",
-  "Rumah Siap Kerja": "https://logo.clearbit.com/rumahsiapkerja.com",
-  "PT Bank Mandiri": "https://logo.clearbit.com/bankmandiri.co.id",
-  "PT Pertamina (Persero)": "https://logo.clearbit.com/pertamina.com",
-  Wahana: "https://logo.clearbit.com/wahana.com",
+  "PT Transportasi Jakarta": transjakartaLogo,
+  "PT Metranet": metranetLogo,
+  "PT Metranet / BPJPH": metranetLogo,
+  "Rumah Siap Kerja": rskLogo,
+  "PT Bank Mandiri": bankMandiriLogo,
+  "PT Pertamina (Persero)": pertaminaLogo,
+  Wahana: wahanaLogo,
+  "PT Wahana Prestasi Logistik": wahanaLogo,
 };
 
 // ── Data ─────────────────────────────────────────────────────────────────────
@@ -70,87 +98,65 @@ const CATEGORIES = [
 ] as const;
 type Category = (typeof CATEGORIES)[number];
 
-const CARD_GRADIENTS = [
-  "linear-gradient(135deg, #7c3aed 0%, #4338ca 100%)",
-  "linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)",
-  "linear-gradient(135deg, #0f766e 0%, #4338ca 100%)",
-  "linear-gradient(135deg, #be185d 0%, #7c3aed 100%)",
-  "linear-gradient(135deg, #1e40af 0%, #0f766e 100%)",
-  "linear-gradient(135deg, #6d28d9 0%, #9333ea 100%)",
-  "linear-gradient(135deg, #0369a1 0%, #4338ca 100%)",
-  "linear-gradient(135deg, #7c3aed 0%, #be185d 100%)",
-  "linear-gradient(135deg, #064e3b 0%, #1d4ed8 100%)",
-];
-
 const projects: {
   company: string;
   category: Exclude<Category, "All">;
   title: string;
   desc: string;
-  index: number;
 }[] = [
   {
     company: "Rumah Siap Kerja",
     category: "Web Platform",
     title: "rumahsiapkerja.com",
     desc: "Career info & education platform for Indonesian youth",
-    index: 0,
   },
   {
     company: "Rumah Siap Kerja",
     category: "Mobile App",
     title: "RSK Apps",
     desc: "Mobile version with online training and push notifications",
-    index: 1,
   },
   {
     company: "PT Pertamina (Persero)",
     category: "Enterprise",
     title: "Shared Service Center",
     desc: "Internal portal for HR, Finance & IT service management",
-    index: 2,
   },
   {
     company: "PT Wahana Prestasi Logistik",
     category: "Web Platform",
     title: "wahana.com",
     desc: "E-commerce & shipment tracking with tariff and order management",
-    index: 3,
   },
   {
     company: "PT Bank Mandiri",
     category: "Enterprise",
     title: "Wealth Management Core",
     desc: "Priority banking, portfolio analytics & investment monitoring",
-    index: 4,
   },
   {
     company: "PT Metranet / BPJPH",
     category: "Government",
     title: "Sihalal",
     desc: "National halal certification system for businesses and auditors",
-    index: 5,
   },
   {
     company: "PT Transportasi Jakarta",
     category: "Mobile App",
     title: "Transjakarta Apps",
     desc: "Real-time bus tracking, route search & digital payment",
-    index: 6,
   },
   {
     company: "PT Transportasi Jakarta",
     category: "Mobile App",
     title: "Tindak Apps",
     desc: "Field officer reporting with task assignment and status tracking",
-    index: 7,
   },
   {
     company: "PT Transportasi Jakarta",
     category: "Enterprise",
     title: "Dashboard Report",
     desc: "Real-time operational and business statistics dashboard",
-    index: 8,
   },
 ];
 
@@ -287,81 +293,112 @@ const socials = [
   },
 ];
 
+// Decorative "bug" popups on the hero desktop; click the red dot to force-quit.
+const ERROR_POPUPS = [
+  { app: "bug.app", pos: "left-[3%] top-[22%]", rotate: -4 },
+  { app: "flaky_test.app", pos: "right-[3%] top-[28%]", rotate: 3 },
+  { app: "regression.app", pos: "left-[6%] bottom-[16%]", rotate: 3 },
+];
+
+const STARS = [
+  { pos: "left-[24%] top-[15%]", color: "#7c5cd6", size: 22 },
+  { pos: "right-[22%] top-[12%]", color: "#3fbf6a", size: 18 },
+  { pos: "right-[27%] bottom-[9%]", color: "#2f6fd6", size: 20 },
+  { pos: "left-[20%] bottom-[8%]", color: "#e5484d", size: 16 },
+];
+
 // ── Small components ─────────────────────────────────────────────────────────
 
-function GradientPill({
+function Lights() {
+  return (
+    <span aria-hidden className="flex shrink-0 gap-1.5">
+      {["var(--os-red)", "var(--os-yellow)", "var(--os-green)"].map((c) => (
+        <span
+          key={c}
+          className="h-3 w-3 rounded-full border-2 border-ink"
+          style={{ background: c }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Outlined desktop window that pops open when scrolled into view. */
+function Window({
+  title,
   children,
-  small = false,
+  className = "",
+  bodyClassName = "p-6",
+  delay = 0,
+  lift = false,
 }: {
+  title: string;
   children: React.ReactNode;
-  small?: boolean;
+  className?: string;
+  bodyClassName?: string;
+  delay?: number;
+  lift?: boolean;
 }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-mono font-medium ${small ? "text-[10px] px-2.5 py-0.5" : "text-xs px-3.5 py-1.5"}`}
-      style={{
-        background:
-          "linear-gradient(135deg, rgba(124,58,237,0.18), rgba(217,70,239,0.12))",
-        borderColor: "rgba(124,58,237,0.35)",
-        color: "#c4b5fd",
+    <motion.div
+      initial={{ opacity: 0, scale: 0.92, y: 24 }}
+      whileInView={{
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        transition: { type: "spring", stiffness: 260, damping: 22, delay },
       }}
+      whileHover={lift ? { y: -4 } : undefined}
+      transition={{ type: "spring", stiffness: 400, damping: 25 }}
+      viewport={{ once: true, margin: "-40px" }}
+      className={`os-win ${className}`}
     >
+      <div className="os-bar">
+        <Lights />
+        <span className="flex-1 truncate pr-12 text-center font-mono text-xs font-medium uppercase tracking-wider text-ink/80">
+          {title}
+        </span>
+      </div>
+      <div className={bodyClassName}>{children}</div>
+    </motion.div>
+  );
+}
+
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-md border-2 border-ink bg-bar px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider">
       {children}
     </span>
   );
 }
 
-function PrimaryBtn({
+function KeyBtn({
   href,
-  children,
   onClick,
+  primary = false,
+  className = "",
+  children,
 }: {
   href?: string;
-  children: React.ReactNode;
   onClick?: () => void;
+  primary?: boolean;
+  className?: string;
+  children: React.ReactNode;
 }) {
-  const cls =
-    "inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85 select-none";
-  const style = {
-    background: "linear-gradient(135deg, #7c3aed 0%, #d946ef 100%)",
-    boxShadow: "0 0 24px rgba(124,58,237,0.4)",
-  };
-  if (href)
+  const cls = `os-key ${primary ? "os-key-primary" : ""} px-5 py-2 text-sm font-semibold select-none ${className}`;
+  if (href) {
+    const external = href.startsWith("http");
     return (
       <a
         href={href}
-        target="_blank"
-        rel="noreferrer"
+        target={external ? "_blank" : undefined}
+        rel={external ? "noreferrer" : undefined}
         className={cls}
-        style={style}
       >
         {children}
       </a>
     );
-  return (
-    <button onClick={onClick} className={cls} style={style}>
-      {children}
-    </button>
-  );
-}
-
-function GhostBtn({
-  href,
-  children,
-  onClick,
-}: {
-  href?: string;
-  children: React.ReactNode;
-  onClick?: () => void;
-}) {
-  const cls =
-    "inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold text-white/70 border border-white/10 hover:border-white/25 hover:text-white transition-all select-none";
-  if (href)
-    return (
-      <a href={href} target="_blank" rel="noreferrer" className={cls}>
-        {children}
-      </a>
-    );
+  }
   return (
     <button onClick={onClick} className={cls}>
       {children}
@@ -369,17 +406,172 @@ function GhostBtn({
   );
 }
 
+/** Image that falls back to the name's initial when it fails to load. */
+function Logo({
+  src,
+  name,
+  className,
+  fallbackClass,
+}: {
+  src?: string;
+  name: string;
+  className: string;
+  fallbackClass: string;
+}) {
+  const [failed, setFailed] = useState(!src);
+  return failed ? (
+    <span className={fallbackClass}>{name.charAt(0)}</span>
+  ) : (
+    <img
+      src={src}
+      alt={name}
+      className={className}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function SocialKeys({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex gap-2.5 ${className}`}>
+      {socials.map((s) => (
+        <a
+          key={s.label}
+          href={s.href}
+          target="_blank"
+          rel="noreferrer"
+          title={s.label}
+          className="os-key h-9 w-9"
+        >
+          <img src={s.icon} alt={s.label} className="h-4 w-4 brightness-0" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function SectionHead({
+  tag,
+  title,
+  sub,
+  mascot,
+}: {
+  tag: string;
+  title: string;
+  sub?: string;
+  mascot?: { pose: string; hoverPose: string; side: "left" | "right" };
+}) {
+  return (
+    <div className="relative mb-12 flex flex-col items-center gap-4 text-center">
+      {/* Above the heading on small screens; beside it in the gutter on xl */}
+      {mascot && (
+        <Mascot
+          pose={mascot.pose}
+          hoverPose={mascot.hoverPose}
+          from={mascot.side}
+          className={`h-28 xl:absolute xl:top-1/2 xl:h-44 xl:-translate-y-1/2 ${
+            mascot.side === "left" ? "xl:left-0" : "xl:right-0"
+          }`}
+        />
+      )}
+      <Tag>{tag}</Tag>
+      <h2 className="font-display text-3xl font-extrabold tracking-tight lg:text-5xl">
+        {title}
+      </h2>
+      {sub && <p className="max-w-md text-sm text-ink/75">{sub}</p>}
+    </div>
+  );
+}
+
+function ErrorIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="h-8 w-8 shrink-0">
+      <path
+        d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"
+        fill="var(--os-red)"
+        stroke="var(--ink)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 7v6.5M12 17v.01"
+        stroke="#fff"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function Star({ color, size }: { color: string; size: number }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" width={size} height={size}>
+      <path
+        d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.5l7.1-.6z"
+        fill={color}
+        stroke="var(--ink)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ErrorPopups() {
+  const [open, setOpen] = useState(ERROR_POPUPS.map((p) => p.app));
+  return (
+    <AnimatePresence>
+      {ERROR_POPUPS.filter((p) => open.includes(p.app)).map((p, i) => (
+        <motion.div
+          key={p.app}
+          initial={{ opacity: 0, scale: 0.4, rotate: 0 }}
+          animate={{
+            opacity: 1,
+            scale: 1,
+            rotate: p.rotate,
+            transition: {
+              type: "spring",
+              stiffness: 300,
+              damping: 18,
+              delay: 0.6 + i * 0.25,
+            },
+          }}
+          exit={{ opacity: 0, scale: 0.4, transition: { duration: 0.18 } }}
+          className={`os-win absolute z-20 hidden w-52 xl:block ${p.pos}`}
+        >
+          <div className="os-bar !h-7 !gap-1.5">
+            <button
+              onClick={() => setOpen((o) => o.filter((a) => a !== p.app))}
+              aria-label={`Force quit ${p.app}`}
+              title="Force Quit"
+              className="h-3 w-3 rounded-full border-2 border-ink bg-os-red transition-transform hover:scale-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-os-blue"
+            />
+            <span
+              aria-hidden
+              className="h-3 w-3 rounded-full border-2 border-ink bg-os-yellow"
+            />
+            <span
+              aria-hidden
+              className="h-3 w-3 rounded-full border-2 border-ink bg-os-green"
+            />
+          </div>
+          <div className="flex items-center gap-3 p-3">
+            <ErrorIcon />
+            <div className="leading-tight">
+              <p className="font-display text-lg font-extrabold">ERROR!</p>
+              <p className="font-mono text-[11px] text-ink/75">{p.app}</p>
+            </div>
+          </div>
+        </motion.div>
+      ))}
+    </AnimatePresence>
+  );
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [activeCategory, setActiveCategory] = useState<Category>("All");
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   const scrollTo = (href: string) => {
     setMenuOpen(false);
@@ -392,785 +584,544 @@ export default function App() {
       : projects.filter((p) => p.category === activeCategory);
 
   return (
-    <div className="bg-background text-foreground min-h-screen overflow-x-clip font-sans antialiased">
-      {/* ── NAV ─────────────────────────────────────────────────────────── */}
-      <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-          scrolled ? "border-b border-border" : ""
-        }`}
-        style={{
-          background: scrolled ? "rgba(9,9,15,0.85)" : "transparent",
-          backdropFilter: scrolled ? "blur(16px)" : "none",
-        }}
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-          {/* Logo */}
-          <button
-            onClick={() => scrollTo("#hero")}
-            className="font-display text-lg font-bold tracking-tight"
-            style={{
-              background: "linear-gradient(90deg,#c4b5fd,#e879f9)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-            }}
-          >
-            Rahmat
-          </button>
+    <MotionConfig reducedMotion="user">
+      <div className="os-desk min-h-screen overflow-x-clip font-sans text-ink antialiased">
+        {/* ── NAV (menu bar) ─────────────────────────────────────────────── */}
+        <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
+          <div className="os-win mx-auto max-w-7xl">
+            <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+              <button
+                onClick={() => scrollTo("#hero")}
+                className="flex items-center gap-3 font-display text-lg font-extrabold tracking-tight"
+              >
+                <Lights />
+                Rahmat
+              </button>
 
-          {/* Desktop nav */}
-          <nav className="hidden items-center gap-6 md:flex">
-            {(["About", "Work", "Experience", "Articles"] as const).map(
-              (label) => (
-                <button
-                  key={label}
-                  onClick={() => scrollTo(`#${label.toLowerCase()}`)}
-                  className="text-sm text-white/50 hover:text-white transition-colors"
-                >
-                  {label}
-                </button>
-              ),
+              {/* Desktop nav */}
+              <nav className="hidden items-center gap-1 md:flex">
+                {(["About", "Work", "Experience", "Articles"] as const).map(
+                  (label) => (
+                    <button
+                      key={label}
+                      onClick={() => scrollTo(`#${label.toLowerCase()}`)}
+                      className="rounded-md px-3 py-1 font-mono text-sm text-ink/80 transition-colors hover:bg-navy hover:text-white"
+                    >
+                      {label}
+                    </button>
+                  ),
+                )}
+              </nav>
+
+              {/* CTA row */}
+              <div className="hidden items-center gap-3 md:flex">
+                <KeyBtn onClick={() => scrollTo("#contact")}>Contact</KeyBtn>
+                <KeyBtn primary href={CV_URL}>
+                  <Download size={14} /> Download CV
+                </KeyBtn>
+              </div>
+
+              {/* Mobile hamburger */}
+              <button
+                onClick={() => setMenuOpen(!menuOpen)}
+                className="os-key h-9 w-9 md:hidden"
+                aria-label="Toggle menu"
+                aria-expanded={menuOpen}
+              >
+                {menuOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            </div>
+
+            {/* Mobile menu */}
+            {menuOpen && (
+              <div className="border-t-[3px] border-ink px-4 py-5 md:hidden">
+                <div className="mb-5 flex flex-col gap-1">
+                  {(
+                    [
+                      "about",
+                      "work",
+                      "experience",
+                      "articles",
+                      "contact",
+                    ] as const
+                  ).map((href) => (
+                    <button
+                      key={href}
+                      onClick={() => scrollTo(`#${href}`)}
+                      className="rounded-md px-3 py-2 text-left font-mono text-base text-ink/80 transition-colors hover:bg-navy hover:text-white"
+                    >
+                      {href.charAt(0).toUpperCase() + href.slice(1)}
+                    </button>
+                  ))}
+                </div>
+                <KeyBtn primary href={CV_URL}>
+                  <Download size={14} /> Download CV
+                </KeyBtn>
+              </div>
             )}
-          </nav>
-
-          {/* CTA row */}
-          <div className="hidden items-center gap-3 md:flex">
-            <GhostBtn href="mailto:rahmat.sasongko24@gmail.com">
-              Contact
-            </GhostBtn>
-            <PrimaryBtn href="https://drive.google.com/file/d/1tnoMzaVEXpxU4r04CGFFPBKOTdzLscPi/view?usp=sharing">
-              <Download size={14} /> Download CV
-            </PrimaryBtn>
           </div>
+        </header>
 
-          {/* Mobile hamburger */}
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="text-white/60 hover:text-white md:hidden transition-colors"
-            aria-label="Toggle menu"
-          >
-            {menuOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
-
-        {/* Mobile menu */}
-        {menuOpen && (
+        {/* ── HERO (desktop with popups) ─────────────────────────────────── */}
+        <section
+          id="hero"
+          className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-5 pt-32 pb-24"
+        >
+          {/* Soft light burst behind the main window */}
           <div
-            className="border-t border-border px-5 py-6 md:hidden"
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
             style={{
-              background: "rgba(9,9,15,0.97)",
-              backdropFilter: "blur(20px)",
+              background:
+                "radial-gradient(circle at 50% 50%, rgba(255,255,255,0.6) 0%, transparent 45%)",
             }}
-          >
-            <div className="flex flex-col gap-5 mb-6">
-              {(
-                ["about", "work", "experience", "articles", "contact"] as const
-              ).map((href) => (
-                <button
-                  key={href}
-                  onClick={() => scrollTo(`#${href}`)}
-                  className="text-left text-base font-medium capitalize text-white/60 hover:text-white transition-colors"
+          />
+
+          {STARS.map((s) => (
+            <span
+              key={s.pos}
+              className={`pointer-events-none absolute hidden md:block motion-safe:animate-[spin_14s_linear_infinite] ${s.pos}`}
+            >
+              <Star color={s.color} size={s.size} />
+            </span>
+          ))}
+
+          <ErrorPopups />
+
+          {/* Mascot: above the window on small screens, centered in the right gutter on xl */}
+          <Mascot
+            pose={confidentPose}
+            hoverPose={thumbsPose}
+            eyes={CONFIDENT_EYES}
+            eager
+            className="mb-3 h-40 sm:h-48 xl:absolute xl:right-[calc(25%-292px)] xl:bottom-[9%] xl:mb-0 xl:h-[300px]"
+          />
+
+          <div className="relative w-full max-w-3xl">
+            {/* Keycaps floating over the window */}
+            <div
+              aria-hidden
+              className="absolute -top-9 right-6 z-10 hidden gap-2 sm:flex"
+            >
+              {["⌥", "⌘", "ESC"].map((k, i) => (
+                <motion.span
+                  key={k}
+                  initial={{ opacity: 0, y: -16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 300,
+                    damping: 16,
+                    delay: 0.3 + i * 0.1,
+                  }}
+                  className="os-key h-11 min-w-11 px-2 font-mono text-sm font-bold"
                 >
-                  {href.charAt(0).toUpperCase() + href.slice(1)}
-                </button>
+                  {k}
+                </motion.span>
               ))}
             </div>
-            <PrimaryBtn href="https://drive.google.com/file/d/1tnoMzaVEXpxU4r04CGFFPBKOTdzLscPi/view?usp=sharing">
-              <Download size={14} /> Download CV
-            </PrimaryBtn>
+
+            <Window title="rahmat_sasongko.exe" bodyClassName="p-6 sm:p-10">
+              <h1 className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+                Rahmat{" "}
+                <span className="inline-block rounded-md bg-navy px-2 text-white">
+                  Sasongko
+                </span>
+              </h1>
+
+              <div className="mt-6">
+                <Tag>
+                  <span className="inline-block h-2 w-2 animate-pulse rounded-full border border-ink bg-os-green" />
+                  Available · Quality Assurance Lead · Indonesia
+                </Tag>
+              </div>
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/75">
+                QA Lead with 7+ years across banking, government, logistics, and
+                public transport. Turning bugs into lessons and standards into
+                culture.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <KeyBtn primary href={CV_URL}>
+                  <Download size={14} /> Download CV
+                </KeyBtn>
+                <KeyBtn onClick={() => scrollTo("#work")}>
+                  View Work <ArrowRight size={14} />
+                </KeyBtn>
+              </div>
+
+              {/* Stats row */}
+              <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  { value: "7+", label: "Years of Experience" },
+                  { value: "9", label: "Projects Shipped" },
+                  { value: "5", label: "Companies" },
+                  { value: "15+", label: "Tools Mastered" },
+                ].map((s) => (
+                  <div
+                    key={s.label}
+                    className="flex flex-col items-center rounded-lg border-2 border-ink bg-bar px-3 py-3 text-center"
+                  >
+                    <span className="font-display text-2xl font-extrabold">
+                      {s.value}
+                    </span>
+                    <span className="mt-0.5 text-xs text-ink/70">{s.label}</span>
+                  </div>
+                ))}
+              </div>
+            </Window>
           </div>
-        )}
-      </header>
 
-      {/* ── HERO (frames stay pinned in place; copy scrolls up and away) ─── */}
-      <ScrollFrameSequence
-        id="hero"
-        frames={HERO_FRAMES}
-        overlay={
-          <>
-            {/* Light base overlay — just enough to keep the frame sequence readable */}
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{ background: "rgba(9,9,15,0.38)" }}
-            />
+          <span className="absolute bottom-6 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-ink/60">
+            Scroll ↓
+          </span>
+        </section>
 
-            {/* Violet bloom — keeps the SceneAI aesthetic on top of the frames */}
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background: [
-                  "radial-gradient(ellipse 90% 55% at 50% -5%, rgba(124,58,237,0.4) 0%, transparent 65%)",
-                  "radial-gradient(ellipse 50% 30% at 15% 90%, rgba(217,70,239,0.16) 0%, transparent 55%)",
-                  "radial-gradient(ellipse 50% 30% at 85% 90%, rgba(99,102,241,0.12) 0%, transparent 55%)",
-                ].join(","),
-              }}
-            />
-          </>
-        }
-        scrollContent={
-          <>
-            <div className="relative z-10 flex h-screen flex-col justify-center gap-10 px-6 pt-24 pb-20 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-16">
-              {/* Contrast backdrop — one soft patch behind the left text block,
-                one behind the right actions/stats block, leaving the center
-                of the frame (the subject) uncovered */}
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background: [
-                    "radial-gradient(ellipse 45% 55% at 12% 40%, rgba(9,9,15,0.6) 0%, transparent 70%)",
-                    "radial-gradient(ellipse 45% 55% at 88% 65%, rgba(9,9,15,0.6) 0%, transparent 70%)",
-                  ].join(","),
-                }}
+        {/* ── ABOUT ──────────────────────────────────────────────────────── */}
+        <section id="about" className="mx-auto max-w-6xl px-5 py-24 lg:px-8">
+          <div className="grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-12">
+            <Window
+              title="profile.png"
+              bodyClassName=""
+              className="mx-auto w-full max-w-sm lg:max-w-none"
+            >
+              <ImageWithFallback
+                src={PROFILE_PHOTO}
+                alt="Rahmat Sasongko — QA Lead"
+                className="w-full border-b-[3px] border-ink object-cover object-top"
+                style={{ aspectRatio: "4/5" }}
               />
-
-              {/* Left: identity — headline, badge, subtext */}
-              <div className="relative max-w-xl text-left">
-                {/* Headline */}
-                <h1
-                  className="font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-7xl"
-                  style={{
-                    background:
-                      "linear-gradient(160deg, #ffffff 40%, #c4b5fd 70%, #e879f9 100%)",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    backgroundClip: "text",
-                  }}
-                >
+              <div className="p-5">
+                <p className="font-display text-xl font-extrabold">
                   Rahmat Sasongko
-                </h1>
-
-                <div className="mt-4">
-                  <GradientPill>
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
-                    Available · Quality Assurance Lead · Indonesia
-                  </GradientPill>
-                </div>
-
-                {/* Subtext */}
-                <p className="mt-4 max-w-xl text-base text-white/50 leading-relaxed">
-                  QA Lead with 7+ years across banking, government, logistics,
-                  and public transport. Turning bugs into lessons and standards
-                  into culture.
                 </p>
+                <p className="mt-0.5 text-sm text-ink/70">
+                  Quality Assurance Lead · Indonesia
+                </p>
+                <SocialKeys className="mt-4" />
+              </div>
+            </Window>
+
+            <Window
+              title="about_me.txt"
+              bodyClassName="flex flex-col gap-6 p-6 lg:p-8"
+              delay={0.1}
+            >
+              <div>
+                <Tag>About Me</Tag>
               </div>
 
-              {/* Right: actions + stats */}
-              <div className="relative flex flex-col items-start gap-6 lg:items-end lg:text-right">
-                {/* CTAs */}
-                <div className="flex flex-wrap items-center gap-3">
-                  <PrimaryBtn href="https://drive.google.com/file/d/1tnoMzaVEXpxU4r04CGFFPBKOTdzLscPi/view?usp=sharing">
-                    <Download size={14} /> Download CV
-                  </PrimaryBtn>
-                  <GhostBtn onClick={() => scrollTo("#work")}>
-                    View Work <ArrowRight size={14} />
-                  </GhostBtn>
-                </div>
+              <p className="leading-relaxed text-ink/85">
+                I have developed a strong foundation in technology and quality
+                assurance. Currently serving as Senior Quality Assurance at
+                Transjakarta, I contribute to ensuring product excellence and
+                adherence to organizational standards.
+              </p>
+              <p className="leading-relaxed text-ink/85">
+                My career spans roles in quality assurance and product
+                management, showcasing competencies in manajemen produk, team
+                building, and agile project management. I aim to deliver
+                innovative solutions by collaborating effectively with
+                cross-functional teams and maintaining a high standard of
+                operational efficiency.
+              </p>
 
-                {/* Stats row */}
-                <div className="flex flex-wrap gap-px overflow-hidden rounded-2xl border border-border">
-                  {[
-                    { value: "7+", label: "Years of Experience" },
-                    { value: "9", label: "Projects Shipped" },
-                    { value: "5", label: "Companies" },
-                    { value: "15+", label: "Tools Mastered" },
-                  ].map((s, i) => (
-                    <div
-                      key={i}
-                      className="flex flex-col items-center px-8 py-5"
-                      style={{ background: "rgba(255,255,255,0.03)" }}
-                    >
-                      <span
-                        className="font-display text-2xl font-bold"
-                        style={{
-                          background: "linear-gradient(135deg,#c4b5fd,#e879f9)",
-                          WebkitBackgroundClip: "text",
-                          WebkitTextFillColor: "transparent",
-                        }}
-                      >
-                        {s.value}
-                      </span>
-                      <span className="mt-0.5 text-xs text-white/40 whitespace-nowrap">
-                        {s.label}
-                      </span>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <KeyBtn primary href={CV_URL}>
+                  <Download size={14} /> Download CV
+                </KeyBtn>
+                <KeyBtn href="https://linkedin.com/in/rahmat-sasongko/">
+                  <img src={linkedinIcon} alt="" className="h-3.5 w-3.5 brightness-0" />
+                  LinkedIn
+                </KeyBtn>
+              </div>
+            </Window>
+          </div>
+        </section>
+
+        {/* ── SKILLS (keycaps) ───────────────────────────────────────────── */}
+        <section className="px-5 py-24 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <SectionHead
+              tag="Tools & Technologies"
+              title="Loadout."
+              mascot={{ pose: thinkingPose, hoverPose: coolPose, side: "left" }}
+            />
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+              {skills.map((skill, i) => (
+                <motion.div
+                  key={skill}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.03 }}
+                >
+                  <div className="os-key h-full w-full flex-col gap-3 p-4 text-center">
+                    <div className="flex h-9 w-9 items-center justify-center">
+                      <Logo
+                        src={SKILL_ICONS[skill]}
+                        name={skill}
+                        className={`h-7 w-7 object-contain ${
+                          FULL_COLOR_SKILL_ICONS.has(skill)
+                            ? "grayscale"
+                            : "brightness-0"
+                        }`}
+                        fallbackClass="font-display text-sm font-bold"
+                      />
                     </div>
-                  ))}
-                </div>
-              </div>
+                    <span className="font-mono text-[11px] leading-tight text-ink/80">
+                      {skill}
+                    </span>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-              {/* Scroll hint — centered at the bottom of the screen */}
-              <span className="absolute bottom-6 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-white/30">
-                Scroll ↓
-              </span>
+        {/* ── PROJECTS ───────────────────────────────────────────────────── */}
+        <section id="work" className="px-5 py-24 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <SectionHead
+              tag="Selected Work"
+              title="9 Projects. Zero compromises."
+              sub="QA-verified across web platforms, mobile apps, enterprise systems, and government portals."
+              mascot={{ pose: presentingPose, hoverPose: thumbsPose, side: "right" }}
+            />
+
+            {/* Filter tabs */}
+            <div className="mb-10 flex flex-wrap justify-center gap-3">
+              {CATEGORIES.map((cat) => {
+                const active = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setActiveCategory(cat)}
+                    aria-pressed={active}
+                    className={`os-key px-4 py-1.5 text-sm font-semibold ${
+                      active ? "bg-navy text-white" : ""
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* ── ABOUT ───────────────────────────────────────────────────────── */}
-            <section
-              id="about"
-              className="mx-auto max-w-7xl px-5 py-24 lg:px-8"
-            >
-              <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-                {/* Profile card */}
-                <div className="relative mx-auto w-full max-w-sm lg:max-w-none">
-                  <div
-                    className="overflow-hidden rounded-2xl border border-border"
-                    style={{ background: "rgba(255,255,255,0.03)" }}
-                  >
-                    <ImageWithFallback
-                      src={PROFILE_PHOTO}
-                      alt="Rahmat Sasongko — QA Lead"
-                      className="w-full object-cover object-top"
-                      style={{ aspectRatio: "4/5" }}
-                    />
-                    {/* Gradient overlay */}
-                    <div
-                      className="pointer-events-none absolute inset-0 rounded-2xl"
-                      style={{
-                        background:
-                          "linear-gradient(to top, rgba(9,9,15,0.8) 0%, transparent 50%)",
-                      }}
-                    />
-                    <div className="absolute bottom-0 left-0 right-0 p-5">
-                      <p className="font-display text-xl font-bold">
-                        Rahmat Sasongko
-                      </p>
-                      <p className="text-sm text-white/50 mt-0.5">
-                        Quality Assurance Lead · Indonesia
-                      </p>
-                      {/* Social row */}
-                      <div className="flex gap-2 mt-3">
-                        {socials.map((s) => (
-                          <a
-                            key={s.label}
-                            href={s.href}
-                            target="_blank"
-                            rel="noreferrer"
-                            title={s.label}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-border hover:border-white/20 transition-colors"
-                            style={{ background: "rgba(255,255,255,0.05)" }}
-                          >
-                            <img
-                              src={s.icon}
-                              alt={s.label}
-                              className="h-3.5 w-3.5 opacity-60"
-                              style={{ filter: "brightness(0) invert(1)" }}
-                            />
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Glow under card */}
-                  <div
-                    className="pointer-events-none absolute -bottom-8 left-1/2 -translate-x-1/2 h-24 w-3/4 rounded-full blur-2xl"
-                    style={{ background: "rgba(124,58,237,0.25)" }}
-                  />
-                </div>
-
-                {/* Bio text — frosted panel so it stays readable over the video */}
-                <div
-                  className="flex flex-col gap-6 rounded-2xl border border-border p-6 lg:p-8"
-                  style={{
-                    background: "rgba(9,9,15,0.72)",
-                    backdropFilter: "blur(16px)",
-                  }}
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((project, i) => (
+                <Window
+                  key={project.title}
+                  title={project.category}
+                  delay={i * 0.05}
+                  lift
+                  bodyClassName="flex flex-col gap-4 p-5"
                 >
+                  <div className="flex h-20 items-center justify-center rounded-lg border-2 border-ink bg-white px-6">
+                    <Logo
+                      src={COMPANY_LOGOS[project.company]}
+                      name={project.company}
+                      className="max-h-11 max-w-full object-contain"
+                      fallbackClass="font-display text-2xl font-extrabold"
+                    />
+                  </div>
                   <div>
-                    <GradientPill small>About Me</GradientPill>
-                  </div>
-
-                  <p className="text-white/70 leading-relaxed">
-                    I have developed a strong foundation in technology and
-                    quality assurance. Currently serving as Senior Quality
-                    Assurance at Transjakarta, I contribute to ensuring product
-                    excellence and adherence to organizational standards.
-                  </p>
-                  <p className="text-white/70 leading-relaxed">
-                    My career spans roles in quality assurance and product
-                    management, showcasing competencies in manajemen produk,
-                    team building, and agile project management. I aim to
-                    deliver innovative solutions by collaborating effectively
-                    with cross-functional teams and maintaining a high standard
-                    of operational efficiency.
-                  </p>
-
-                  <div className="flex flex-wrap gap-3 pt-2">
-                    <PrimaryBtn href="https://drive.google.com/file/d/1tnoMzaVEXpxU4r04CGFFPBKOTdzLscPi/view?usp=sharing">
-                      <Download size={14} /> Download CV
-                    </PrimaryBtn>
-                    <GhostBtn href="https://linkedin.com/in/rahmat-sasongko/">
-                      <img
-                        src={linkedinIcon}
-                        alt="LinkedIn"
-                        className="h-3.5 w-3.5"
-                        style={{ filter: "brightness(0) invert(1)" }}
-                      />
-                      LinkedIn
-                    </GhostBtn>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* ── SKILLS ──────────────────────────────────────────────────────── */}
-            <section className="px-5 py-24 lg:px-8">
-              <div className="mx-auto max-w-7xl">
-                <div
-                  className="mb-10 flex flex-col items-center gap-3 rounded-2xl border border-border px-6 py-8 text-center"
-                  style={{
-                    background: "rgba(9,9,15,0.72)",
-                    backdropFilter: "blur(16px)",
-                  }}
-                >
-                  <GradientPill small>Tools &amp; Technologies</GradientPill>
-                  <h2 className="font-display text-3xl font-extrabold lg:text-4xl">
-                    Loadout.
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-                  {skills.map((skill, i) => (
-                    <div
-                      key={i}
-                      className="group flex flex-col items-center gap-3 rounded-xl border border-border p-4 text-center transition-all hover:border-violet-500/30 hover:bg-violet-500/5"
-                      style={{
-                        background: "rgba(9,9,15,0.72)",
-                        backdropFilter: "blur(16px)",
-                      }}
-                    >
-                      <div className="flex h-9 w-9 items-center justify-center">
-                        <img
-                          src={SKILL_ICONS[skill]}
-                          alt={skill}
-                          className="h-7 w-7 object-contain opacity-50 group-hover:opacity-90 transition-opacity"
-                          style={{
-                            filter: FULL_COLOR_SKILL_ICONS.has(skill)
-                              ? "grayscale(1)"
-                              : "brightness(0) invert(1)",
-                          }}
-                          onError={(e) => {
-                            const el = e.target as HTMLImageElement;
-                            el.style.display = "none";
-                            const span = document.createElement("span");
-                            span.className =
-                              "font-display text-sm font-bold text-white/50 group-hover:text-white/70 transition-colors";
-                            span.textContent = skill.charAt(0);
-                            el.parentElement?.appendChild(span);
-                          }}
-                        />
-                      </div>
-                      <span className="font-mono text-[10px] text-white/40 group-hover:text-white/70 transition-colors leading-tight">
-                        {skill}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* ── Showcase content (plays over the video2 half of the same pinned canvas) ── */}
-            {/* ── PROJECTS ────────────────────────────────────────────────────── */}
-            <section id="work" className="px-5 py-24 lg:px-8">
-              <div className="mx-auto max-w-7xl">
-                {/* Header — frosted panel so it stays readable over the video */}
-                <div
-                  className="mb-10 flex flex-col items-center gap-3 rounded-2xl border border-border px-6 py-8 text-center"
-                  style={{
-                    background: "rgba(9,9,15,0.72)",
-                    backdropFilter: "blur(16px)",
-                  }}
-                >
-                  <GradientPill small>Selected Work</GradientPill>
-                  <h2 className="font-display text-3xl font-extrabold lg:text-4xl">
-                    9 Projects. Zero compromises.
-                  </h2>
-                  <p className="max-w-md text-sm text-white/60">
-                    QA-verified across web platforms, mobile apps, enterprise
-                    systems, and government portals.
-                  </p>
-                </div>
-
-                {/* Filter tabs */}
-                <div className="mb-8 flex flex-wrap justify-center gap-2">
-                  {CATEGORIES.map((cat) => {
-                    const active = activeCategory === cat;
-                    return (
-                      <button
-                        key={cat}
-                        onClick={() => setActiveCategory(cat)}
-                        className="rounded-full px-4 py-1.5 text-sm font-medium transition-all"
-                        style={
-                          active
-                            ? {
-                                background:
-                                  "linear-gradient(135deg, #7c3aed, #d946ef)",
-                                color: "#fff",
-                                boxShadow: "0 0 16px rgba(124,58,237,0.45)",
-                              }
-                            : {
-                                background: "rgba(255,255,255,0.04)",
-                                border: "1px solid rgba(255,255,255,0.08)",
-                                color: "rgba(255,255,255,0.5)",
-                              }
-                        }
-                      >
-                        {cat}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Grid */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {filtered.map((project) => (
-                    <div
-                      key={project.title}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-border transition-all duration-300 hover:border-violet-500/30 hover:-translate-y-1"
-                      style={{
-                        background: "rgba(9,9,15,0.72)",
-                        backdropFilter: "blur(16px)",
-                      }}
-                    >
-                      {/* Gradient preview */}
-                      <div
-                        className="relative h-40 w-full flex items-center justify-center overflow-hidden"
-                        style={{ background: CARD_GRADIENTS[project.index] }}
-                      >
-                        {/* Abstract grid pattern */}
-                        <div
-                          className="absolute inset-0 opacity-20"
-                          style={{
-                            backgroundImage:
-                              "linear-gradient(rgba(255,255,255,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.3) 1px, transparent 1px)",
-                            backgroundSize: "24px 24px",
-                          }}
-                        />
-                        {/* Company logo */}
-                        <div
-                          className="relative z-10 flex h-14 w-14 items-center justify-center rounded-xl border border-white/20"
-                          style={{
-                            background: "rgba(255,255,255,0.12)",
-                            backdropFilter: "blur(8px)",
-                          }}
-                        >
-                          <img
-                            src={COMPANY_LOGOS[project.company] ?? ""}
-                            alt={project.company}
-                            className="h-8 w-8 object-contain"
-                            style={{ filter: "brightness(0) invert(1)" }}
-                            onError={(e) => {
-                              const el = e.target as HTMLImageElement;
-                              el.style.display = "none";
-                              const span = document.createElement("span");
-                              span.className =
-                                "text-2xl font-bold text-white/70 font-display";
-                              span.textContent = project.company.charAt(0);
-                              el.parentElement?.appendChild(span);
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Card body */}
-                      <div className="flex flex-1 flex-col gap-2 p-5">
-                        <div className="flex items-center justify-between">
-                          <GradientPill small>{project.category}</GradientPill>
-                        </div>
-                        <h3 className="font-display text-base font-bold leading-snug text-white group-hover:text-violet-200 transition-colors">
-                          {project.title}
-                        </h3>
-                        <p className="text-xs text-white/40 font-mono">
-                          {project.company}
-                        </p>
-                        <p className="text-sm text-white/50 leading-relaxed mt-1">
-                          {project.desc}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* ── EXPERIENCE ──────────────────────────────────────────────────── */}
-            <section id="experience" className="px-5 py-24 lg:px-8">
-              <div className="mx-auto max-w-7xl">
-                <div
-                  className="mb-10 flex flex-col items-center gap-3 rounded-2xl border border-border px-6 py-8 text-center"
-                  style={{
-                    background: "rgba(9,9,15,0.72)",
-                    backdropFilter: "blur(16px)",
-                  }}
-                >
-                  <GradientPill small>Work History</GradientPill>
-                  <h2 className="font-display text-3xl font-extrabold lg:text-4xl">
-                    Built from the ground up.
-                  </h2>
-                </div>
-
-                <div
-                  className="overflow-hidden rounded-2xl border border-border divide-y divide-border"
-                  style={{
-                    background: "rgba(9,9,15,0.72)",
-                    backdropFilter: "blur(16px)",
-                  }}
-                >
-                  {experiences.map((exp, i) => (
-                    <div
-                      key={i}
-                      className="group flex flex-col gap-3 p-5 transition-colors hover:bg-white/[0.025] sm:flex-row sm:items-center sm:gap-6"
-                    >
-                      {/* Company logo */}
-                      <div
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border"
-                        style={{ background: "rgba(255,255,255,0.05)" }}
-                      >
-                        <img
-                          src={COMPANY_LOGOS[exp.company] ?? ""}
-                          alt={exp.company}
-                          className="h-7 w-7 object-contain opacity-70"
-                          style={{ filter: "brightness(0) invert(1)" }}
-                          onError={(e) => {
-                            const el = e.target as HTMLImageElement;
-                            el.style.display = "none";
-                            const s = document.createElement("span");
-                            s.className =
-                              "font-display font-bold text-sm text-white/50";
-                            s.textContent = exp.company.charAt(0);
-                            el.parentElement?.appendChild(s);
-                          }}
-                        />
-                      </div>
-
-                      {/* Info */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-sm font-semibold text-white">
-                            {exp.role}
-                          </span>
-                          {exp.current && (
-                            <span
-                              className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                              style={{
-                                background: "rgba(124,58,237,0.2)",
-                                color: "#c4b5fd",
-                                border: "1px solid rgba(124,58,237,0.3)",
-                              }}
-                            >
-                              Current
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-white/40 mt-0.5">
-                          {exp.company}
-                        </p>
-                      </div>
-
-                      {/* Period + link */}
-                      <div className="flex flex-col items-start gap-1 sm:items-end shrink-0">
-                        <span className="font-mono text-xs text-white/35">
-                          {exp.period}
-                        </span>
-                        <a
-                          href={`https://${exp.url}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1 text-xs text-white/25 hover:text-violet-400 transition-colors"
-                        >
-                          {exp.url} <ExternalLink size={10} />
-                        </a>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* ── ARTICLES ────────────────────────────────────────────────────── */}
-            <section id="articles" className="px-5 py-24 lg:px-8">
-              <div className="mx-auto max-w-7xl">
-                <div
-                  className="mb-10 flex flex-col items-center gap-3 rounded-2xl border border-border px-6 py-8 text-center"
-                  style={{
-                    background: "rgba(9,9,15,0.72)",
-                    backdropFilter: "blur(16px)",
-                  }}
-                >
-                  <GradientPill small>Writing</GradientPill>
-                  <h2 className="font-display text-3xl font-extrabold lg:text-4xl">
-                    Sharing what I know.
-                  </h2>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {articles.map((article, i) => (
-                    <a
-                      key={i}
-                      href={article.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group flex items-start justify-between gap-4 rounded-xl border border-border p-5 transition-all hover:border-violet-500/30 hover:bg-white/[0.03]"
-                      style={{
-                        background: "rgba(9,9,15,0.72)",
-                        backdropFilter: "blur(16px)",
-                      }}
-                    >
-                      <div className="flex items-start gap-3">
-                        <img
-                          src={
-                            article.platform === "Medium"
-                              ? "https://cdn.simpleicons.org/medium/ffffff"
-                              : linkedinIcon
-                          }
-                          alt={article.platform}
-                          className="mt-0.5 h-4 w-4 shrink-0 opacity-40"
-                          style={{ filter: "brightness(0) invert(1)" }}
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-white/75 group-hover:text-white transition-colors leading-snug">
-                            {article.title}
-                          </p>
-                          <p
-                            className="mt-1.5 font-mono text-[10px]"
-                            style={{
-                              color:
-                                article.platform === "Medium"
-                                  ? "rgba(196,181,253,0.6)"
-                                  : "rgba(232,121,249,0.6)",
-                            }}
-                          >
-                            {article.platform.toUpperCase()}
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronRight
-                        size={14}
-                        className="shrink-0 text-white/15 group-hover:text-violet-400 group-hover:translate-x-0.5 transition-all mt-0.5"
-                      />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* ── CONTACT CTA ─────────────────────────────────────────────────── */}
-            <section id="contact" className="px-5 py-24 lg:px-8">
-              <div className="mx-auto max-w-2xl">
-                <div
-                  className="relative overflow-hidden rounded-3xl border border-border p-10 text-center"
-                  style={{
-                    background: "rgba(9,9,15,0.72)",
-                    backdropFilter: "blur(16px)",
-                  }}
-                >
-                  {/* Bloom */}
-                  <div
-                    className="pointer-events-none absolute inset-0 rounded-3xl"
-                    style={{
-                      background:
-                        "radial-gradient(ellipse 70% 60% at 50% 100%, rgba(124,58,237,0.25) 0%, transparent 70%)",
-                    }}
-                  />
-
-                  <div className="relative z-10 flex flex-col items-center gap-5">
-                    <GradientPill small>Let&apos;s Talk</GradientPill>
-                    <h2 className="font-display text-3xl font-extrabold leading-tight lg:text-4xl">
-                      Let&apos;s build something bulletproof.
-                    </h2>
-                    <p className="max-w-sm text-sm text-white/45 leading-relaxed">
-                      Looking for a QA Lead who treats quality as culture, not
-                      compliance? Let&apos;s connect.
+                    <h3 className="font-display text-lg font-extrabold leading-snug">
+                      {project.title}
+                    </h3>
+                    <p className="font-mono text-xs text-ink/65">
+                      {project.company}
                     </p>
+                    <p className="mt-2 text-sm leading-relaxed text-ink/80">
+                      {project.desc}
+                    </p>
+                  </div>
+                </Window>
+              ))}
+            </div>
+          </div>
+        </section>
 
-                    {/* Email chip */}
-                    <div
-                      className="flex items-center gap-3 rounded-full border border-border px-4 py-2"
-                      style={{ background: "rgba(255,255,255,0.04)" }}
-                    >
-                      <span className="font-mono text-xs text-white/50">
-                        rahmat.sasongko24@gmail.com
+        {/* ── EXPERIENCE (selectable list) ───────────────────────────────── */}
+        <section id="experience" className="px-5 py-24 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <SectionHead
+              tag="Work History"
+              title="Built from the ground up."
+              mascot={{ pose: laptopPose, hoverPose: celebratePose, side: "left" }}
+            />
+
+            <Window
+              title="work_history.log"
+              className="mx-auto max-w-4xl"
+              bodyClassName="p-4 sm:p-6"
+            >
+              <ul className="overflow-hidden rounded-lg border-[3px] border-ink bg-white">
+                {experiences.map((exp) => (
+                  <li
+                    key={exp.period}
+                    className={`group flex flex-col gap-3 border-b-2 border-ink/15 px-4 py-4 transition-colors last:border-b-0 sm:flex-row sm:items-center sm:gap-5 ${
+                      exp.current
+                        ? "bg-navy text-white"
+                        : "hover:bg-navy hover:text-white"
+                    }`}
+                  >
+                    <div className="flex h-12 w-28 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-white px-2 text-ink">
+                      <Logo
+                        src={COMPANY_LOGOS[exp.company]}
+                        name={exp.company}
+                        className="max-h-8 max-w-full object-contain"
+                        fallbackClass="font-display text-sm font-bold"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-base font-bold">
+                          {exp.role}
+                        </span>
+                        {exp.current && (
+                          <span className="rounded border-2 border-white px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase">
+                            Current
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-sm opacity-75">{exp.company}</p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+                      <span className="font-mono text-xs opacity-75">
+                        {exp.period}
                       </span>
                       <a
-                        href="mailto:rahmat.sasongko24@gmail.com"
-                        className="rounded-full px-3 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-80"
-                        style={{
-                          background: "linear-gradient(135deg,#7c3aed,#d946ef)",
-                        }}
+                        href={`https://${exp.url}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 text-xs underline-offset-2 opacity-75 hover:underline hover:opacity-100"
                       >
-                        Email me
+                        {exp.url} <ExternalLink size={10} />
                       </a>
                     </div>
+                  </li>
+                ))}
+              </ul>
+            </Window>
+          </div>
+        </section>
 
-                    <div className="flex flex-wrap justify-center gap-3 pt-2">
-                      {socials.map((s) => (
-                        <a
-                          key={s.label}
-                          href={s.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-2 rounded-full border border-border px-4 py-2 text-xs text-white/50 hover:border-violet-500/30 hover:text-white transition-all"
-                          style={{ background: "rgba(255,255,255,0.04)" }}
-                        >
-                          <img
-                            src={s.icon}
-                            alt={s.label}
-                            className="h-3.5 w-3.5 opacity-60"
-                            style={{ filter: "brightness(0) invert(1)" }}
-                          />
-                          {s.label}
-                        </a>
-                      ))}
+        {/* ── ARTICLES ───────────────────────────────────────────────────── */}
+        <section id="articles" className="px-5 py-24 lg:px-8">
+          <div className="mx-auto max-w-6xl">
+            <SectionHead
+              tag="Writing"
+              title="Sharing what I know."
+              mascot={{ pose: coffeePose, hoverPose: heartPose, side: "right" }}
+            />
+
+            <Window
+              title="articles"
+              bodyClassName="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3"
+            >
+              {articles.map((article) => (
+                <a
+                  key={article.title}
+                  href={article.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group flex items-start justify-between gap-4 rounded-lg border-2 border-ink bg-bar p-4 transition-colors hover:bg-navy hover:text-white"
+                >
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={
+                        article.platform === "Medium"
+                          ? "https://cdn.simpleicons.org/medium/ffffff"
+                          : linkedinIcon
+                      }
+                      alt={article.platform}
+                      className="mt-0.5 h-4 w-4 shrink-0 brightness-0 group-hover:invert"
+                    />
+                    <div>
+                      <p className="text-sm font-semibold leading-snug">
+                        {article.title}
+                      </p>
+                      <p className="mt-1.5 font-mono text-[10px] opacity-70">
+                        {article.platform.toUpperCase()}
+                      </p>
                     </div>
                   </div>
-                </div>
-              </div>
-            </section>
-          </>
-        }
-      />
-
-      {/* ── FOOTER ──────────────────────────────────────────────────────── */}
-      <footer className="border-t border-border px-5 py-8 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <span
-              className="font-display text-sm font-bold"
-              style={{
-                background: "linear-gradient(90deg,#c4b5fd,#e879f9)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-              }}
-            >
-              Rahmat Sasongko
-            </span>
-            <span className="text-xs text-white/25">
-              · Quality Assurance Lead
-            </span>
+                  <ChevronRight
+                    size={14}
+                    className="mt-0.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                  />
+                </a>
+              ))}
+            </Window>
           </div>
+        </section>
 
-          <p className="font-mono text-xs text-white/20">© 2024 · Indonesia</p>
+        {/* ── CONTACT (dialog) ───────────────────────────────────────────── */}
+        <section id="contact" className="px-5 py-24 lg:px-8">
+          <div className="relative mx-auto flex max-w-2xl flex-col items-center">
+          {/* Waves toward the dialog: above it on small screens, left of it on xl */}
+          <Mascot
+            pose={wavingPose}
+            hoverPose={heartPose}
+            from="left"
+            className="mb-4 h-32 xl:absolute xl:right-full xl:bottom-24 xl:mb-0 xl:mr-6 xl:h-56"
+          />
+          <Window
+            title="new_message"
+            className="w-full"
+            bodyClassName="flex flex-col items-center gap-5 p-8 text-center sm:p-10"
+          >
+            <Tag>Let&apos;s Talk</Tag>
+            <h2 className="font-display text-3xl font-extrabold leading-tight lg:text-4xl">
+              Let&apos;s build something bulletproof.
+            </h2>
+            <p className="max-w-sm text-sm leading-relaxed text-ink/75">
+              Looking for a QA Lead who treats quality as culture, not
+              compliance? Let&apos;s connect.
+            </p>
 
-          <div className="flex gap-3">
-            {socials.map((s) => (
-              <a
-                key={s.label}
-                href={s.href}
-                target="_blank"
-                rel="noreferrer"
-                title={s.label}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border hover:border-violet-500/30 transition-colors"
-                style={{ background: "rgba(255,255,255,0.03)" }}
-              >
-                <img
-                  src={s.icon}
-                  alt={s.label}
-                  className="h-3.5 w-3.5 opacity-40 hover:opacity-70 transition-opacity"
-                  style={{ filter: "brightness(0) invert(1)" }}
-                />
-              </a>
-            ))}
+            {/* Email chip */}
+            <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg border-2 border-ink bg-white px-4 py-2">
+              <span className="font-mono text-xs sm:text-sm">{EMAIL}</span>
+              <KeyBtn primary href={`mailto:${EMAIL}`} className="!px-3 !py-1 !text-xs">
+                Email me
+              </KeyBtn>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              {socials.map((s) => (
+                <KeyBtn key={s.label} href={s.href} className="!px-4 !text-xs">
+                  <img src={s.icon} alt={s.label} className="h-3.5 w-3.5 brightness-0" />
+                  {s.label}
+                </KeyBtn>
+              ))}
+            </div>
+          </Window>
           </div>
-        </div>
-      </footer>
-    </div>
+        </section>
+
+        {/* ── FOOTER (taskbar) ───────────────────────────────────────────── */}
+        <footer className="border-t-[3px] border-ink bg-bar px-5 py-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 sm:flex-row">
+            <div className="flex items-center gap-3">
+              <Lights />
+              <span className="font-display text-sm font-extrabold">
+                Rahmat Sasongko
+              </span>
+              <span className="text-xs text-ink/65">· Quality Assurance Lead</span>
+            </div>
+
+            <p className="font-mono text-xs text-ink/65">© 2024 · Indonesia</p>
+
+            <SocialKeys />
+          </div>
+        </footer>
+      </div>
+    </MotionConfig>
   );
 }
