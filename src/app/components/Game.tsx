@@ -499,53 +499,81 @@ function TitleScreen() {
         initial={{ scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 260, damping: 20 }}
-        className="os-win w-full max-w-lg"
+        className="os-win w-full max-w-3xl"
       >
-        <div className="os-bar justify-center">
-          <span className="font-mono text-xs font-medium uppercase tracking-wider text-ink/80">
+        <div className="os-bar">
+          <span aria-hidden className="flex shrink-0 gap-1.5">
+            {["var(--os-red)", "var(--os-yellow)", "var(--os-green)"].map((c) => (
+              <span
+                key={c}
+                className="h-3 w-3 rounded-full border-2 border-ink"
+                style={{ background: c }}
+              />
+            ))}
+          </span>
+          <span className="flex-1 truncate pr-12 text-center font-mono text-xs font-medium uppercase tracking-wider text-ink/80">
             qa_quest.exe
           </span>
         </div>
-        <div className="flex flex-col items-center gap-5 p-7 text-center sm:p-10">
-          <img src={panicPose} alt="" className="mascot-float h-32 w-auto sm:h-36" />
-          <span className="inline-flex items-center gap-2 rounded-md border-2 border-ink bg-bar px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider">
-            Rahmat Sasongko presents
-          </span>
-          <h1
-            id="qa-quest-title"
-            className="font-display text-5xl font-extrabold tracking-tight sm:text-6xl"
-          >
-            QA <span className="rounded-md bg-navy px-2 text-white">Quest</span>
-          </h1>
-          <p className="max-w-sm text-sm leading-relaxed text-ink/75">
+        <div className="p-6 sm:p-10">
+          <div className="flex flex-col-reverse items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1
+                id="qa-quest-title"
+                className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"
+              >
+                QA{" "}
+                <span className="inline-block rounded-md bg-navy px-2 text-white">
+                  Quest
+                </span>
+              </h1>
+              <div className="mt-6">
+                <span className="inline-flex items-center gap-2 rounded-md border-2 border-ink bg-bar px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider">
+                  <span className="inline-block h-2 w-2 animate-pulse rounded-full border border-ink bg-os-red" />
+                  Rahmat Sasongko presents · Bug hunt
+                </span>
+              </div>
+            </div>
+            <img
+              src={panicPose}
+              alt=""
+              className="mascot-float h-28 w-auto shrink-0 self-center sm:h-36"
+            />
+          </div>
+
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/75">
             Production is crawling with bugs! {TOTAL_BUGS} of them are hiding
             across this portfolio. Explore every zone, squash them all, and
             approve the release.
           </p>
-          <ul className="grid w-full gap-2 text-left font-mono text-xs">
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <button
+              autoFocus
+              onClick={start}
+              className="os-key os-key-primary px-6 py-3 font-display text-base font-extrabold"
+            >
+              <Play size={16} fill="currentColor" /> Press Start
+            </button>
+            <button
+              onClick={browse}
+              className="os-key px-6 py-3 font-display text-base font-extrabold"
+            >
+              Just browse
+            </button>
+          </div>
+
+          <ul className="mt-8 grid gap-3 sm:grid-cols-3">
             {RULES.map((r) => (
               <li
                 key={r.text}
-                className="flex items-center gap-2.5 rounded-lg border-2 border-ink bg-bar px-3 py-2"
+                className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-ink bg-bar px-3 py-3 text-center text-xs text-ink/75"
               >
                 {r.icon}
                 {r.text}
               </li>
             ))}
           </ul>
-          <button
-            autoFocus
-            onClick={start}
-            className="os-key os-key-primary px-8 py-3 font-display text-lg font-extrabold"
-          >
-            <Play size={18} fill="currentColor" /> Press Start
-          </button>
-          <button
-            onClick={browse}
-            className="font-mono text-xs text-ink/70 underline underline-offset-4 hover:text-ink"
-          >
-            Skip, just browse the portfolio
-          </button>
         </div>
       </motion.div>
     </motion.div>
