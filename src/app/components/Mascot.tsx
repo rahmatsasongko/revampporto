@@ -8,9 +8,6 @@ import {
   useTransform,
 } from "motion/react";
 
-/** Eye box in % of the pose image, used to draw a blinking eyelid over it. */
-export type Eye = { left: number; top: number; width: number; height: number };
-
 /**
  * Decorative chibi mascot: floats while idle, leans/looks toward the cursor,
  * perks up when the cursor comes close, and swaps to `hoverPose` on hover/tap.
@@ -21,14 +18,12 @@ export function Mascot({
   hoverPose,
   className = "",
   from = "right",
-  eyes,
   eager = false,
 }: {
   pose: string;
   hoverPose: string;
   className?: string;
   from?: "left" | "right";
-  eyes?: Eye[];
   eager?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -137,22 +132,9 @@ export function Mascot({
                 alt=""
                 draggable={false}
                 loading="lazy"
-                className={`absolute inset-0 h-full w-full object-contain object-bottom transition-opacity duration-300 ${active ? "opacity-100" : "opacity-0"}`}
+                // Full height, centered: hover poses can be wider than the base pose.
+                className={`absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2 transition-opacity duration-300 ${active ? "opacity-100" : "opacity-0"}`}
               />
-              {!active &&
-                eyes?.map((e, i) => (
-                  <span
-                    key={i}
-                    className="mascot-lid absolute"
-                    style={{
-                      left: `${e.left}%`,
-                      top: `${e.top}%`,
-                      width: `${e.width}%`,
-                      height: `${e.height}%`,
-                      animationDelay: `${phase}s`,
-                    }}
-                  />
-                ))}
             </div>
           </div>
         </motion.div>

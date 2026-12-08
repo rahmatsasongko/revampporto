@@ -260,20 +260,17 @@
     color: #fff;
   }
 
-  /* Mascot: eyelid sits closed-at-top (invisible) until the blink keyframe */
-  .mascot-lid {
-    background: #fdcbaf;
-    border-bottom: 2.5px solid #3a2620;
-    border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
-    transform: scaleY(0);
-    transform-origin: 50% 0;
-  }
-
   .os-desk {
     background-color: var(--desk);
     background-image: radial-gradient(rgba(35, 38, 47, 0.13) 1px, transparent 1px);
     background-size: 22px 22px;
   }
+}
+
+/* HammerCursor.tsx draws the cursor on mouse devices; hide the native one everywhere. */
+html.hammer-cursor,
+html.hammer-cursor * {
+  cursor: none !important;
 }
 
 @keyframes mascot-float {
@@ -286,10 +283,6 @@
   50% { rotate: 4deg; }
   75% { rotate: -2deg; }
 }
-@keyframes mascot-blink {
-  0%, 93%, 100% { transform: scaleY(0); }
-  95.5% { transform: scaleY(1); }
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .mascot-float {
@@ -299,8 +292,5 @@
   .mascot-wiggle {
     animation: mascot-wiggle 0.6s ease-in-out;
     transform-origin: 50% 90%;
-  }
-  .mascot-lid {
-    animation: mascot-blink 4.2s linear infinite;
   }
 }

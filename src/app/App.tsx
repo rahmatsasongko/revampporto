@@ -9,17 +9,21 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { ImageWithFallback } from "@/app/components/figma/ImageWithFallback";
-import { Mascot, type Eye } from "@/app/components/Mascot";
-import confidentPose from "@/imports/mascot/confident.webp";
-import thumbsPose from "@/imports/mascot/thumbs.webp";
-import thinkingPose from "@/imports/mascot/thinking.webp";
-import coolPose from "@/imports/mascot/cool.webp";
-import presentingPose from "@/imports/mascot/presenting.webp";
-import laptopPose from "@/imports/mascot/laptop.webp";
-import celebratePose from "@/imports/mascot/celebrate.webp";
-import coffeePose from "@/imports/mascot/coffee.webp";
-import heartPose from "@/imports/mascot/heart.webp";
-import wavingPose from "@/imports/mascot/waving.webp";
+import { Mascot } from "@/app/components/Mascot";
+import { Bugs, GameProvider, useGame } from "@/app/components/Game";
+import { HammerCursor } from "@/app/components/HammerCursor";
+import holdBugPose from "@/imports/qa-mascot/hold-bug.webp";
+import bugSignPose from "@/imports/qa-mascot/bug-sign.webp";
+import ideaPose from "@/imports/qa-mascot/idea.webp";
+import shieldPose from "@/imports/qa-mascot/shield.webp";
+import bugFoundPose from "@/imports/qa-mascot/bug-found.webp";
+import bugFixedPose from "@/imports/qa-mascot/bug-fixed.webp";
+import inspectPose from "@/imports/qa-mascot/inspect.webp";
+import chasePose from "@/imports/qa-mascot/chase.webp";
+import confusedPose from "@/imports/qa-mascot/confused.webp";
+import magnifyPose from "@/imports/qa-mascot/magnify.webp";
+import relaxPose from "@/imports/qa-mascot/relax.webp";
+import hugBugPose from "@/imports/qa-mascot/hug-bug.webp";
 import profilePhoto from "@/imports/00001.png";
 import katalonIcon from "@/imports/skill-icons/katalon.svg";
 import adobePhotoshopIcon from "@/imports/skill-icons/adobe-photoshop.svg";
@@ -39,12 +43,6 @@ const PROFILE_PHOTO = profilePhoto;
 const CV_URL =
   "https://drive.google.com/file/d/1tnoMzaVEXpxU4r04CGFFPBKOTdzLscPi/view?usp=sharing";
 const EMAIL = "rahmat.sasongko24@gmail.com";
-
-// Eye boxes measured on confident.webp (278×417), for the blink overlay.
-const CONFIDENT_EYES: Eye[] = [
-  { left: 32.7, top: 33.8, width: 14, height: 8.6 },
-  { left: 60.8, top: 30.9, width: 15.1, height: 8.9 },
-];
 
 const SKILL_ICONS: Record<string, string> = {
   "Katalon Studio": katalonIcon,
@@ -519,6 +517,7 @@ function Star({ color, size }: { color: string; size: number }) {
 
 function ErrorPopups() {
   const [open, setOpen] = useState(ERROR_POPUPS.map((p) => p.app));
+  const { award } = useGame();
   return (
     <AnimatePresence>
       {ERROR_POPUPS.filter((p) => open.includes(p.app)).map((p, i) => (
@@ -541,7 +540,10 @@ function ErrorPopups() {
         >
           <div className="os-bar !h-7 !gap-1.5">
             <button
-              onClick={() => setOpen((o) => o.filter((a) => a !== p.app))}
+              onClick={() => {
+                setOpen((o) => o.filter((a) => a !== p.app));
+                award(15, `Force-quit ${p.app}`);
+              }}
               aria-label={`Force quit ${p.app}`}
               title="Force Quit"
               className="h-3 w-3 rounded-full border-2 border-ink bg-os-red transition-transform hover:scale-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-os-blue"
@@ -585,6 +587,8 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <GameProvider cvUrl={CV_URL}>
+      <HammerCursor />
       <div className="os-desk min-h-screen overflow-x-clip font-sans text-ink antialiased">
         {/* ── NAV (menu bar) ─────────────────────────────────────────────── */}
         <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
@@ -687,14 +691,14 @@ export default function App() {
           ))}
 
           <ErrorPopups />
+          <Bugs zone="hero" />
 
           {/* Mascot: above the window on small screens, centered in the right gutter on xl */}
           <Mascot
-            pose={confidentPose}
-            hoverPose={thumbsPose}
-            eyes={CONFIDENT_EYES}
+            pose={holdBugPose}
+            hoverPose={bugSignPose}
             eager
-            className="mb-3 h-40 sm:h-48 xl:absolute xl:right-[calc(25%-292px)] xl:bottom-[9%] xl:mb-0 xl:h-[300px]"
+            className="mb-3 h-40 sm:h-48 xl:absolute xl:right-[calc(25%-292px)] xl:bottom-[9%] xl:mb-0 xl:h-[260px]"
           />
 
           <div className="relative w-full max-w-3xl">
@@ -779,7 +783,8 @@ export default function App() {
         </section>
 
         {/* ── ABOUT ──────────────────────────────────────────────────────── */}
-        <section id="about" className="mx-auto max-w-6xl px-5 py-24 lg:px-8">
+        <section id="about" className="relative mx-auto max-w-6xl px-5 py-24 lg:px-8">
+          <Bugs zone="about" />
           <div className="grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-12">
             <Window
               title="profile.png"
@@ -841,12 +846,13 @@ export default function App() {
         </section>
 
         {/* ── SKILLS (keycaps) ───────────────────────────────────────────── */}
-        <section className="px-5 py-24 lg:px-8">
+        <section id="skills" className="relative px-5 py-24 lg:px-8">
+          <Bugs zone="skills" />
           <div className="mx-auto max-w-6xl">
             <SectionHead
               tag="Tools & Technologies"
               title="Loadout."
-              mascot={{ pose: thinkingPose, hoverPose: coolPose, side: "left" }}
+              mascot={{ pose: ideaPose, hoverPose: shieldPose, side: "left" }}
             />
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
@@ -882,13 +888,14 @@ export default function App() {
         </section>
 
         {/* ── PROJECTS ───────────────────────────────────────────────────── */}
-        <section id="work" className="px-5 py-24 lg:px-8">
+        <section id="work" className="relative px-5 py-24 lg:px-8">
+          <Bugs zone="work" />
           <div className="mx-auto max-w-6xl">
             <SectionHead
               tag="Selected Work"
               title="9 Projects. Zero compromises."
               sub="QA-verified across web platforms, mobile apps, enterprise systems, and government portals."
-              mascot={{ pose: presentingPose, hoverPose: thumbsPose, side: "right" }}
+              mascot={{ pose: bugFoundPose, hoverPose: bugFixedPose, side: "right" }}
             />
 
             {/* Filter tabs */}
@@ -945,12 +952,13 @@ export default function App() {
         </section>
 
         {/* ── EXPERIENCE (selectable list) ───────────────────────────────── */}
-        <section id="experience" className="px-5 py-24 lg:px-8">
+        <section id="experience" className="relative px-5 py-24 lg:px-8">
+          <Bugs zone="experience" />
           <div className="mx-auto max-w-6xl">
             <SectionHead
               tag="Work History"
               title="Built from the ground up."
-              mascot={{ pose: laptopPose, hoverPose: celebratePose, side: "left" }}
+              mascot={{ pose: inspectPose, hoverPose: chasePose, side: "left" }}
             />
 
             <Window
@@ -1012,12 +1020,13 @@ export default function App() {
         </section>
 
         {/* ── ARTICLES ───────────────────────────────────────────────────── */}
-        <section id="articles" className="px-5 py-24 lg:px-8">
+        <section id="articles" className="relative px-5 py-24 lg:px-8">
+          <Bugs zone="articles" />
           <div className="mx-auto max-w-6xl">
             <SectionHead
               tag="Writing"
               title="Sharing what I know."
-              mascot={{ pose: coffeePose, hoverPose: heartPose, side: "right" }}
+              mascot={{ pose: confusedPose, hoverPose: magnifyPose, side: "right" }}
             />
 
             <Window
@@ -1062,12 +1071,13 @@ export default function App() {
         </section>
 
         {/* ── CONTACT (dialog) ───────────────────────────────────────────── */}
-        <section id="contact" className="px-5 py-24 lg:px-8">
+        <section id="contact" className="relative px-5 py-24 lg:px-8">
+          <Bugs zone="contact" />
           <div className="relative mx-auto flex max-w-2xl flex-col items-center">
           {/* Waves toward the dialog: above it on small screens, left of it on xl */}
           <Mascot
-            pose={wavingPose}
-            hoverPose={heartPose}
+            pose={relaxPose}
+            hoverPose={hugBugPose}
             from="left"
             className="mb-4 h-32 xl:absolute xl:right-full xl:bottom-24 xl:mb-0 xl:mr-6 xl:h-56"
           />
@@ -1122,6 +1132,7 @@ export default function App() {
           </div>
         </footer>
       </div>
+      </GameProvider>
     </MotionConfig>
   );
 }
