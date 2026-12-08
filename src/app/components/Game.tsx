@@ -112,7 +112,7 @@ export function GameProvider({
   children: React.ReactNode;
 }) {
   const [mode, setMode] = useState<Mode>(
-    () => (sessionStorage.getItem(MODE_KEY) as Mode | null) ?? "title",
+    () => (sessionStorage.getItem(MODE_KEY) as Mode | null) ?? "play",
   );
   const [xp, setXp] = useState(0);
   const [squashed, setSquashed] = useState<string[]>([]);
@@ -278,27 +278,33 @@ function Bug({
   pos,
   sprite,
   fly = false,
+  flip = false,
 }: {
   id: string;
   pos: string;
   sprite: string;
   fly?: boolean;
+  flip?: boolean; // sprites face right; mirror to face left
 }) {
   const { squash } = useGame();
   const [dead, setDead] = useState(false);
   // Random crawl loop per bug so they don't move in lockstep.
   const [path] = useState(() => {
-    // flyers roam a wider loop, faster
     const r = (span: number) => Math.round((Math.random() - 0.5) * span);
     // each flyer gets its own range: some hover close, some cross far
-    const reach = 0.4 + Math.random() * 1.2;
-    const sx = fly ? Math.round(320 * reach) : 120;
-    const sy = fly ? Math.round(180 * reach) : 120;
+    const reach = 0.4 + Math.random() * 1.6;
+    const sx = fly ? Math.round(800 * reach) : 120;
+    const sy = fly ? Math.round(420 * reach) : 120;
+    // flyers get 4-7 waypoints so each route has its own shape
+    const n = fly ? 4 + Math.floor(Math.random() * 4) : 3;
+    const pts = (span: number) => [0, ...Array.from({ length: n }, () => r(span)), 0];
     return {
-      x: [0, r(sx), r(sx), r(sx), 0],
-      y: [0, r(sy), r(sy), r(sy), 0],
+      x: pts(sx),
+      y: pts(sy),
       rotate: [-8, 8, -5, 10, -8], // side-view sprites: only a slight tilt
-      duration: fly ? 2.5 + Math.random() * 6 : 6 + Math.random() * 5,
+      // flyers drift slowly enough to stay hittable
+      // scaled by reach and waypoints so far flyers aren't faster
+      duration: fly ? (6 + Math.random() * 6) * reach * (n / 3) : 6 + Math.random() * 5,
     };
   });
 
@@ -321,7 +327,7 @@ function Bug({
         opacity: 0,
         scaleX: 1.4,
         scaleY: 0.3,
-        transition: { duration: 0.3, delay: 0.25 },
+        transition: { duration: 0.3, delay: 1.7 }, // dead sprite lingers ~2s
       }}
       transition={{
         default: {
@@ -330,6 +336,15 @@ function Bug({
           repeatType: "mirror",
           ease: "easeInOut",
         },
+        // y on a different period than x: the flight curve keeps changing, like a real insect
+        ...(fly && {
+          y: {
+            duration: path.duration * 0.62,
+            repeat: Infinity,
+            repeatType: "mirror",
+            ease: "easeInOut",
+          },
+        }),
         opacity: { duration: 0.3 },
         scale: { type: "spring", stiffness: 400, damping: 15 },
       }}
@@ -339,6 +354,7 @@ function Bug({
         alt=""
         draggable={false}
         className="h-full w-full object-contain"
+        style={{ scaleX: flip ? -1 : 1 }}
         // wing-beat bob for flyers
         animate={fly && !dead ? { y: [0, -5, 0] } : { y: 0 }}
         transition={{ duration: 0.35, repeat: fly && !dead ? Infinity : 0 }}
@@ -360,6 +376,8 @@ export function Bugs({ zone }: { zone: string }) {
               key={`${round}-${id}`}
               id={id}
               pos={pos}
+              // odd slots face left: 5 of 12 crawlers (+4 of 7 flyers below) = 9 left, 10 right
+              flip={(Object.keys(BUG_SPOTS).indexOf(zone) * 2 + i) % 2 === 1}
               // zones hold at most 2 bugs, so zoneIndex*2+i walks the sprites in order
               sprite={
                 BUG_SPRITES[
@@ -380,6 +398,7 @@ export function Bugs({ zone }: { zone: string }) {
               FLY_SPRITES[Object.keys(FLY_SPOTS).indexOf(zone) % FLY_SPRITES.length]
             }
             fly
+            flip={Object.keys(FLY_SPOTS).indexOf(zone) % 2 === 0}
           />
         )}
     </AnimatePresence>
